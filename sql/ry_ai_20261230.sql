@@ -1,0 +1,15 @@
+-- ============================================================
+-- RuoYi-Cloud AI 二开增量脚本
+-- 使用方式：先导入官方 ry_20261117.sql 与 ry_config_20260918.sql，再导入本脚本
+-- 作用：1) 网关新增 /ai/** 路由；2) 新增 ruoyi-ai-dev.yml Nacos 配置
+-- ============================================================
+
+UPDATE config_info
+SET content = 'spring:\\n  data:\\n    redis:\\n      host: localhost\\n      port: 6379\\n      password: \\n  cloud:\\n    gateway:\\n      server:\\n        webflux:\\n          routes:\\n            # 认证中心\\n            - id: ruoyi-auth\\n              uri: lb://ruoyi-auth\\n              predicates:\\n                - Path=/auth/**\\n              filters:\\n                # 验证码处理\\n                - name: CacheRequestBody\\n                  args:\\n                    bodyClass: java.lang.String\\n                - ValidateCodeFilter\\n                - StripPrefix=1\\n            # 代码生成\\n            - id: ruoyi-gen\\n              uri: lb://ruoyi-gen\\n              predicates:\\n                - Path=/code/**\\n              filters:\\n                - StripPrefix=1\\n            # 定时任务\\n            - id: ruoyi-job\\n              uri: lb://ruoyi-job\\n              predicates:\\n                - Path=/schedule/**\\n              filters:\\n                - StripPrefix=1\\n            # 系统模块\\n            - id: ruoyi-system\\n              uri: lb://ruoyi-system\\n              predicates:\\n                - Path=/system/**\\n              filters:\\n                - StripPrefix=1\\n            # AI 助手\\n            - id: ruoyi-ai\\n              uri: lb://ruoyi-ai\\n              predicates:\\n                - Path=/ai/**\\n              filters:\\n                - StripPrefix=1\\n            # 文件服务\\n            - id: ruoyi-file\\n              uri: lb://ruoyi-file\\n              predicates:\\n                - Path=/file/**\\n              filters:\\n                - StripPrefix=1\\n\\n# 安全配置\\nsecurity:\\n  # 验证码\\n  captcha:\\n    enabled: true\\n    type: math\\n  # 防止XSS攻击\\n  xss:\\n    enabled: true\\n    excludeUrls:\\n      - /system/notice\\n\\n  # 不校验白名单\\n  ignore:\\n    whites:\\n      - /auth/logout\\n      - /auth/login\\n      - /auth/register\\n      - /*/v2/api-docs\\n      - /*/v3/api-docs\\n      - /csrf\\n\\n# springdoc配置\\nspringdoc:\\n  webjars:\\n    # 访问前缀\\n    prefix:\\n',
+    md5 = '7d1beec363028f74ddcbad93db45c1e6',
+    gmt_modified = NOW()
+WHERE data_id = 'ruoyi-gateway-dev.yml'
+  AND group_id = 'DEFAULT_GROUP';
+
+INSERT INTO config_info(id, data_id, group_id, content, md5, gmt_create, gmt_modified, src_user, src_ip, app_name, tenant_id, c_desc, c_use, effect, type, c_schema, encrypted_data_key)
+VALUES (1001, 'ruoyi-ai-dev.yml', 'DEFAULT_GROUP', '# AI 模块配置（二开）\\nspring:\\n  ai:\\n    openai:\\n      base-url: https://dashscope.aliyuncs.com/compatible-mode/v1\\n      api-key: ${AI_API_KEY}\\n      chat:\\n        options:\\n          model: qwen-plus\\n          temperature: 0.3\\n', 'acf481d482f24f79878af875f37e2001', NOW(), NOW(), 'ruoyi-ai', '127.0.0.1', '', 'public', 'AI助手模块', NULL, NULL, 'yaml', NULL, '');
